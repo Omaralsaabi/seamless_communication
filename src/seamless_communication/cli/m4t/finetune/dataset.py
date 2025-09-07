@@ -91,7 +91,7 @@ UNITY_TO_FLEURS_LANG_MAPPING = {
     "vie": "vi_vn",
     "yor": "yo_ng",
     "zul": "zu_za",
-    "ara": "ar_eg",
+    "arb": "ar_eg",
 }
 
 
