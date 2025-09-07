@@ -11,11 +11,11 @@ import json
 import logging
 import os
 from pathlib import Path
-from tqdm import tqdm
 
 import torch
-
 from datasets import load_dataset
+from tqdm import tqdm
+
 from seamless_communication.datasets.huggingface import (
     Speech2SpeechFleursDatasetBuilder,
     SpeechTokenizer,
@@ -30,7 +30,7 @@ logging.basicConfig(
 logger = logging.getLogger("dataset")
 
 
-SUPPORTED_DATASETS = ['google/fleurs', 'speechcolab/gigaspeech']
+SUPPORTED_DATASETS = ["google/fleurs", "speechcolab/gigaspeech"]
 """ List of Huggingface Datasets that we support at the moment
 """
 
@@ -91,6 +91,7 @@ UNITY_TO_FLEURS_LANG_MAPPING = {
     "vie": "vi_vn",
     "yor": "yo_ng",
     "zul": "zu_za",
+    "ara": "ar_eg",
 }
 
 
@@ -158,27 +159,39 @@ def download_fleurs(
 
 
 def download_gigaspeech(subset: str, huggingface_token: str, save_directory: str):
-    ds = load_dataset("speechcolab/gigaspeech", subset, cache_dir=save_directory, token=huggingface_token)
+    ds = load_dataset(
+        "speechcolab/gigaspeech",
+        subset,
+        cache_dir=save_directory,
+        token=huggingface_token,
+    )
     for split in ds:
         manifest_path = os.path.join(save_directory, f"{subset}_{split}_manifest.json")
         logger.info(f"Preparing {split} split...")
         with open(manifest_path, "w") as f:
             for sample in tqdm(ds[split]):
-                f.write(json.dumps({
-                "source": {
-                    "id": sample["segment_id"],
-                    "text": sample["text"],
-                    "lang":"eng",
-                    "audio_local_path": sample["audio"]["path"],
-                    "sampling_rate": sample["audio"]["sampling_rate"],
-                },
-                "target": {
-                    "id": sample["segment_id"],
-                    "text": sample["text"],
-                    "lang": "eng",
-                }
-                }) + "\n")
-        logger.info(f"Manifest for GigaSpeech-{subset}-{split} saved to: {manifest_path}")
+                f.write(
+                    json.dumps(
+                        {
+                            "source": {
+                                "id": sample["segment_id"],
+                                "text": sample["text"],
+                                "lang": "eng",
+                                "audio_local_path": sample["audio"]["path"],
+                                "sampling_rate": sample["audio"]["sampling_rate"],
+                            },
+                            "target": {
+                                "id": sample["segment_id"],
+                                "text": sample["text"],
+                                "lang": "eng",
+                            },
+                        }
+                    )
+                    + "\n"
+                )
+        logger.info(
+            f"Manifest for GigaSpeech-{subset}-{split} saved to: {manifest_path}"
+        )
 
 
 def init_parser() -> argparse.ArgumentParser:
@@ -231,14 +244,16 @@ def init_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = init_parser().parse_args()
-    assert args.name in SUPPORTED_DATASETS, \
-        f"The only supported datasets are `{SUPPORTED_DATASETS}`. Please use one of these in `--name`."
+    assert (
+        args.name in SUPPORTED_DATASETS
+    ), f"The only supported datasets are `{SUPPORTED_DATASETS}`. Please use one of these in `--name`."
 
-    if args.name == 'google/fleurs':
+    if args.name == "google/fleurs":
         download_fleurs(args.source_lang, args.target_lang, args.split, args.save_dir)
-    elif args.name == 'speechcolab/gigaspeech':
-        assert args.huggingface_token is not None, \
-            "Your HuggingFace token is necessary for GigaSpeech. Please read the GigaSpeech agreement."
+    elif args.name == "speechcolab/gigaspeech":
+        assert (
+            args.huggingface_token is not None
+        ), "Your HuggingFace token is necessary for GigaSpeech. Please read the GigaSpeech agreement."
         download_gigaspeech(args.split, args.huggingface_token, args.save_dir)
 
 

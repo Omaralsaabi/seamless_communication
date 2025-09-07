@@ -109,7 +109,9 @@ def init_parser() -> argparse.ArgumentParser:
         "--max_src_tokens",
         type=int,
         default=7000,
-        help=("Maximum number of src_tokens per batch, used to avoid GPU OOM and maximize the effective batch size"),
+        help=(
+            "Maximum number of src_tokens per batch, used to avoid GPU OOM and maximize the effective batch size"
+        ),
     )
     parser.add_argument(
         "--mode",
@@ -128,7 +130,9 @@ def init_parser() -> argparse.ArgumentParser:
         required=False,
         default=None,
         # TODO: better description
-        help=("A list of modules to freeze in the model. If empty, everything will be trained."),
+        help=(
+            "A list of modules to freeze in the model. If empty, everything will be trained."
+        ),
     )
     parser.add_argument(
         "--device",
@@ -141,13 +145,15 @@ def init_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = init_parser().parse_args()
-    
+
     dist_utils.init_distributed([logger, trainer.logger])
-    float_dtype = torch.float16 if torch.device(args.device).type != "cpu" else torch.bfloat16
-    
+    float_dtype = (
+        torch.float16 if torch.device(args.device).type != "cpu" else torch.bfloat16
+    )
+
     text_tokenizer = load_unity_text_tokenizer(args.model_name)
     unit_tokenizer = load_unity_unit_tokenizer(args.model_name)
-    
+
     finetune_params = trainer.FinetuneParams(
         model_name=args.model_name,
         finetune_mode=args.mode,
@@ -163,21 +169,23 @@ def main() -> None:
         eval_steps=args.eval_steps,
         log_steps=args.log_steps,
     )
-    
+
     logger.info(f"Finetune Params: {finetune_params}")
-    
-    model = load_unity_model(args.model_name, device=torch.device("cpu"), dtype=torch.float32)
+
+    model = load_unity_model(
+        args.model_name, device=torch.device("cpu"), dtype=torch.float32
+    )
     assert model.target_vocab_info == text_tokenizer.vocab_info
-    
+
     if (
         finetune_params.finetune_mode == trainer.FinetuneMode.SPEECH_TO_TEXT
         and model.t2u_model is not None
     ):
         model.t2u_model = None
-    
+
     if model.text_encoder is not None:
         model.text_encoder = None
-    
+
     # Put model on selected device
     model = model.to(finetune_params.device)
 
@@ -193,8 +201,9 @@ def main() -> None:
             float_dtype=finetune_params.float_dtype,
         ),
         dataset_manifest_path=args.train_dataset,
-        max_src_tokens_per_batch=args.max_src_tokens)
-    
+        max_src_tokens_per_batch=args.max_src_tokens,
+    )
+
     eval_dataloader = dataloader.UnitYDataLoader(
         text_tokenizer=text_tokenizer,
         unit_tokenizer=unit_tokenizer,
@@ -205,15 +214,17 @@ def main() -> None:
             max_audio_length_sec=75.0,
             float_dtype=finetune_params.float_dtype,
         ),
-        dataset_manifest_path=args.eval_dataset)
-    
+        dataset_manifest_path=args.eval_dataset,
+    )
+
     finetune = trainer.UnitYFinetune(
         model=model,
         params=finetune_params,
         train_data_loader=train_dataloader,
         eval_data_loader=eval_dataloader,
-        freeze_modules=args.freeze_layers)
-    
+        freeze_modules=args.freeze_layers,
+    )
+
     finetune.run()
 
 
