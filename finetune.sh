@@ -11,12 +11,12 @@ torchrun \
    --mode SPEECH_TO_SPEECH \
    --train_dataset /home/omar/seamless_communication/m4t_dataset/train_manifest.json \
    --eval_dataset /home/omar/seamless_communication/m4t_dataset/validation_manifest.json \
-   --learning_rate 1e-6 \
-   --warmup_steps 100 \
-   --max_epochs 10 \
-   --patience 5 \
+   --learning_rate 5e-6 \
+   --warmup_steps 2000 \
+   --max_epochs 15 \
+   --patience 8 \
    --model_name seamlessM4T_v2_large \
    --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
-   --batch_size 1 \
+   --batch_size 16 \
    --log_steps 100 \
    --eval_steps 100

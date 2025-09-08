@@ -1,0 +1,146 @@
+firs run: 
+#!/bin/bash
+# Set the dataset directory explicitly
+
+torchrun \
+   --rdzv-backend=c10d \
+   --rdzv-endpoint=localhost:0 \
+   --nnodes=1 \
+   --nproc-per-node=1 \
+   --no-python \
+  m4t_finetune \
+   --mode SPEECH_TO_SPEECH \
+   --train_dataset /home/omar/seamless_communication/m4t_dataset/train_manifest.json \
+   --eval_dataset /home/omar/seamless_communication/m4t_dataset/validation_manifest.json \
+   --learning_rate 1e-6 \
+   --warmup_steps 100 \
+   --max_epochs 10 \
+   --patience 5 \
+   --model_name seamlessM4T_v2_large \
+   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
+   --batch_size 1 \
+   --log_steps 100 \
+   --eval_steps 100
+--------
+2025-09-08 09:29:55,257 INFO -- seamless_communication.cli.m4t.finetune.trainer.2602: Eval after 1200 updates: loss=13.3004 best_loss=13.0545 patience_steps_left=0
+2025-09-08 09:29:55,257 INFO -- seamless_communication.cli.m4t.finetune.trainer.2602: Early termination, as eval loss did not improve over last 500 updates
+Training Steps:  54%|██████████████████████████████████████████████████████████████████████████▏                                                              | 1199/2213 [19:56<16:52,  1.00it/s]
+
+
+Second run: 
+#!/bin/bash
+# Set the dataset directory explicitly
+
+torchrun \
+   --rdzv-backend=c10d \
+   --rdzv-endpoint=localhost:0 \
+   --nnodes=1 \
+   --nproc-per-node=1 \
+   --no-python \
+  m4t_finetune \
+   --mode SPEECH_TO_SPEECH \
+   --train_dataset /home/omar/seamless_communication/m4t_dataset/train_manifest.json \
+   --eval_dataset /home/omar/seamless_communication/m4t_dataset/validation_manifest.json \
+   --learning_rate 5e-6 \
+   --warmup_steps 500 \
+   --max_epochs 10 \
+   --patience 5 \
+   --model_name seamlessM4T_v2_large \
+   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
+   --batch_size 16 \
+   --log_steps 100 \
+   --eval_steps 100
+--------
+Training Steps:  35%|███████████████████████████████████▌                                                                   | 48/139 [00:37<01:00,  1.51it/s]2025-09-08 10:09:53,743 INFO -- seamless_communication.cli.m4t.finetune.trainer.13798: Epoch 010 / update 01300: train loss=12.6056 last lr=3.10E-06
+2025-09-08 10:09:53,764 INFO -- seamless_communication.cli.m4t.finetune.trainer.13798: Evaluation Step 13...
+2025-09-08 10:10:14,270 INFO -- seamless_communication.cli.m4t.finetune.trainer.13798: Eval after 1300 updates: loss=12.6282 best_loss=12.5833 patience_steps_left=3
+Training Steps: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████| 139/139 [01:59<00:00,  1.16it/s]
+
+Third run:
+#!/bin/bash
+# Set the dataset directory explicitly
+
+torchrun \
+   --rdzv-backend=c10d \
+   --rdzv-endpoint=localhost:0 \
+   --nnodes=1 \
+   --nproc-per-node=1 \
+   --no-python \
+  m4t_finetune \
+   --mode SPEECH_TO_SPEECH \
+   --train_dataset /home/omar/seamless_communication/m4t_dataset/train_manifest.json \
+   --eval_dataset /home/omar/seamless_communication/m4t_dataset/validation_manifest.json \
+   --learning_rate 5e-6 \
+   --warmup_steps 500 \
+   --max_epochs 10 \
+   --patience 5 \
+   --model_name seamlessM4T_v2_large \
+   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
+   --batch_size 4 \
+   --log_steps 100 \
+   --eval_steps 100 \
+   --freeze_layers speech_encoder_frontend speech_encoder.layers.0 speech_encoder.layers.1 speech_encoder.layers.2 \
+   --max_src_tokens 12000
+----------
+2025-09-08 11:52:11,516 INFO -- seamless_communication.cli.m4t.finetune.trainer.33297: Evaluation Step 23...
+2025-09-08 11:52:37,621 INFO -- seamless_communication.cli.m4t.finetune.trainer.33297: Eval after 2300 updates: loss=12.9170 best_loss=12.8857 patience_steps_left=0
+2025-09-08 11:52:37,622 INFO -- seamless_communication.cli.m4t.finetune.trainer.33297: Early termination, as eval loss did not improve over last 500 updates
+Training Steps:  15%|████████████▋                                                                        | 83/554 [01:30<08:32,  1.09s/it]
+
+Fourth run: 
+#!/bin/bash
+# Set the dataset directory explicitly
+
+torchrun \
+   --rdzv-backend=c10d \
+   --rdzv-endpoint=localhost:0 \
+   --nnodes=1 \
+   --nproc-per-node=1 \
+   --no-python \
+  m4t_finetune \
+   --mode SPEECH_TO_SPEECH \
+   --train_dataset /home/omar/seamless_communication/m4t_dataset/train_manifest.json \
+   --eval_dataset /home/omar/seamless_communication/m4t_dataset/validation_manifest.json \
+   --learning_rate 5e-6 \
+   --warmup_steps 1000 \
+   --max_epochs 15 \
+   --patience 8 \
+   --model_name seamlessM4T_v2_large \
+   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
+   --batch_size 16 \
+   --log_steps 100 \
+   --eval_steps 100
+---------
+2025-09-08 13:23:59,780 INFO -- seamless_communication.cli.m4t.finetune.trainer.57791: Eval after 1800 updates: loss=12.6230 best_loss=12.5819 patience_steps_left=0
+2025-09-08 13:23:59,781 INFO -- seamless_communication.cli.m4t.finetune.trainer.57791: Early termination, as eval loss did not improve over last 800 updates
+Training Steps:  94%|███████████████████████████████████████████████████████████████████████████████▏    | 131/139 [02:14<00:08,  1.02s/it]
+
+
+Fifth run: 
+#!/bin/bash
+# Set the dataset directory explicitly
+
+torchrun \
+   --rdzv-backend=c10d \
+   --rdzv-endpoint=localhost:0 \
+   --nnodes=1 \
+   --nproc-per-node=1 \
+   --no-python \
+  m4t_finetune \
+   --mode SPEECH_TO_SPEECH \
+   --train_dataset /home/omar/seamless_communication/m4t_dataset/train_manifest.json \
+   --eval_dataset /home/omar/seamless_communication/m4t_dataset/validation_manifest.json \
+   --learning_rate 5e-6 \
+   --warmup_steps 2000 \
+   --max_epochs 15 \
+   --patience 8 \
+   --model_name seamlessM4T_v2_large \
+   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
+   --batch_size 16 \
+   --log_steps 100 \
+   --eval_steps 100
+---------
+2025-09-08 15:51:24,407 INFO -- seamless_communication.cli.m4t.finetune.trainer.107777: Epoch 015 / update 02000: train loss=12.5509 last lr=5.00E-06
+2025-09-08 15:51:24,428 INFO -- seamless_communication.cli.m4t.finetune.trainer.107777: Evaluation Step 20...
+2025-09-08 15:51:44,749 INFO -- seamless_communication.cli.m4t.finetune.trainer.107777: Eval after 2000 updates: loss=12.6373 best_loss=12.6017 patience_steps_left=2
+Training Steps: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 139/139 [02:00<00:00,  1.15it/s]
