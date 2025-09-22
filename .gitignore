@@ -148,4 +148,7 @@ seamless_communication
 m4t_scripts
 /ggml/test_data/
 
-m4t_dataset
+m4t_dataset-ar-to-en
+m4t_dataset-en-to-ar
+
+results-*

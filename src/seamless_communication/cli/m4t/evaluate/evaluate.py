@@ -294,8 +294,7 @@ def run_eval(
 
             # Skip performing inference when the input is entirely corrupted.
             if src["seqs"].numel() > 0:
-                # HACK:: Fix this bad handling
-                # RuntimeError: The sequence generator returned no hypothesis at index 2. Please file a bug report.
+                # Process samples individually if batch processing fails
                 try:
                     (text_output, speech_output,) = translator.predict(
                         src,
@@ -307,8 +306,55 @@ def run_eval(
                         unit_generation_ngram_filtering=ctx.unit_generation_ngram_filtering,
                     )
                 except RuntimeError as e:
-                    logger.exception(f"Caught RuntimeError: {e}")
-                    continue
+                    logger.warning(f"Batch processing failed with error: {e}")
+                    # Try processing one sample at a time
+                    text_output = []
+                    if ctx.output_modality == Modality.SPEECH:
+                        speech_output = BatchedSpeechOutput(units=[], audio_wavs=[])
+                        if hasattr(speech_output, 'sample_rate'):
+                            sample_rate = speech_output.sample_rate
+                        else:
+                            sample_rate = 16000  # Default sample rate
+                    else:
+                        speech_output = None
+                        
+                    for i in range(src["seqs"].size(0)):
+                        try:
+                            # Create a batch with a single sample while preserving dictionary structure
+                            single_src = {}
+                            for key, value in src.items():
+                                if isinstance(value, torch.Tensor):
+                                    single_src[key] = value[i:i+1]
+                                elif isinstance(value, dict):
+                                    single_src[key] = {}
+                                    for sub_key, sub_value in value.items():
+                                        if isinstance(sub_value, torch.Tensor):
+                                            single_src[key][sub_key] = sub_value[i:i+1]
+                                        else:
+                                            single_src[key][sub_key] = sub_value
+                                else:
+                                    single_src[key] = value
+                            single_text_output, single_speech_output = translator.predict(
+                                single_src,
+                                ctx.task,
+                                ctx.target_lang,
+                                src_lang=ctx.source_lang,
+                                text_generation_opts=ctx.text_generation_opts,
+                                unit_generation_opts=ctx.unit_generation_opts,
+                                unit_generation_ngram_filtering=ctx.unit_generation_ngram_filtering,
+                            )
+                            text_output.extend(single_text_output)
+                            if ctx.output_modality == Modality.SPEECH and single_speech_output is not None:
+                                speech_output.units.extend(single_speech_output.units)
+                                speech_output.audio_wavs.extend(single_speech_output.audio_wavs)
+                                speech_output.sample_rate = single_speech_output.sample_rate
+                        except RuntimeError as inner_e:
+                            logger.warning(f"Failed to process sample {i} with error: {inner_e}")
+                            # Add empty outputs for failed samples
+                            text_output.append("")
+                            if ctx.output_modality == Modality.SPEECH:
+                                speech_output.units.append([])
+                                speech_output.audio_wavs.append(torch.zeros(sample_rate).unsqueeze(0).unsqueeze(0))
             else:
                 text_output = []
                 if ctx.output_modality == Modality.SPEECH:
@@ -362,18 +408,53 @@ def run_eval(
     )
 
 
-def load_checkpoint(model: UnitYModel, path: str, device = torch.device("cpu")) -> None:
+def load_checkpoint(model: UnitYModel, path: str, device=torch.device("cpu")) -> None:
     saved_model = torch.load(path, map_location=device)["model"]
-    saved_model = { k.replace("model.", ""): v for k, v in saved_model.items() }
+
+    # Handle different key formats - some checkpoints have "module." prefix
+    # Map keys to the format expected by the model components
+    remapped_dict = {}
+
+    # First, check if the keys use the 'module.model.' prefix format
+    if any(k.startswith("module.model.") for k in saved_model.keys()):
+        print("Detected 'module.model.' prefix format in checkpoint")
+        for k, v in saved_model.items():
+            if k.startswith("module.model."):
+                # Extract the part after module.model. as the new key
+                new_key = "model." + k[len("module.model.") :]
+                remapped_dict[new_key] = v
+            else:
+                remapped_dict[k] = v
+    # Check if we're using standard model. prefix
+    elif any(k.startswith("model.") for k in saved_model.keys()):
+        print("Using standard 'model.' prefix format in checkpoint")
+        remapped_dict = saved_model
+    # No standard prefixes, try to adapt to whatever format is used
+    else:
+        print("Using custom key mapping for checkpoint")
+        for k, v in saved_model.items():
+            remapped_dict["model." + k] = v
+
+    saved_model = remapped_dict
 
     def _select_keys(state_dict: Dict[str, Any], prefix: str) -> Dict[str, Any]:
-        return {key.replace(prefix, ""): value for key, value in state_dict.items() if key.startswith(prefix)}
+        return {
+            key.replace(prefix, ""): value
+            for key, value in state_dict.items()
+            if key.startswith(prefix)
+        }
 
-    model.speech_encoder_frontend.load_state_dict(_select_keys(saved_model, "model.speech_encoder_frontend."))
-    model.speech_encoder.load_state_dict(_select_keys(saved_model, "model.speech_encoder."))
+    model.speech_encoder_frontend.load_state_dict(
+        _select_keys(saved_model, "model.speech_encoder_frontend.")
+    )
+    model.speech_encoder.load_state_dict(
+        _select_keys(saved_model, "model.speech_encoder.")
+    )
 
     assert model.text_decoder_frontend is not None
-    model.text_decoder_frontend.load_state_dict(_select_keys(saved_model, "model.text_decoder_frontend."))
+    model.text_decoder_frontend.load_state_dict(
+        _select_keys(saved_model, "model.text_decoder_frontend.")
+    )
 
     assert model.text_decoder is not None
     model.text_decoder.load_state_dict(_select_keys(saved_model, "model.text_decoder."))
@@ -466,6 +547,8 @@ def main(optional_args: Optional[Dict[str, Any]] = None) -> None:
 
     # TODO: Avoid loading the T2U model, vocoder when the output
     # modality is text.
+    print("Model Name: ", args.model_name)
+    print("Vocoder Name: ", args.vocoder_name)
     translator = Translator(
         args.model_name,
         args.vocoder_name,

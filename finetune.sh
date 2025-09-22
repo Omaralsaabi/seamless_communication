@@ -16,7 +16,7 @@ torchrun \
    --max_epochs 15 \
    --patience 8 \
    --model_name seamlessM4T_v2_large \
-   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint.pt \
+   --save_model_to /home/omar/seamless_communication/m4t_dataset/checkpoint-en-to-ar-v2.pt \
    --batch_size 16 \
    --log_steps 100 \
    --eval_steps 100
